@@ -4,15 +4,24 @@ from typing import Union
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 
+import os
 import time
 import re
 import requests
 
 from .utils import stderr, NOTICE
-from .exception import SitemapNotFoundError, UrlError
+from .exception import InvalidSitemapError, SitemapNotFoundError, UrlError
 
 HTTPS_SCHEME = "https"
 HTTP_SCHEME = "http"
+MAX_SITEMAP_SIZE = 50 * 1024 * 1024
+
+
+def _check_sitemap_size(size: int) -> None:
+    if size > MAX_SITEMAP_SIZE:
+        raise InvalidSitemapError(
+            f"sitemap exceeds the maximum size of {MAX_SITEMAP_SIZE} bytes."
+        )
 
 
 def get_sitemap(place: str) -> str:
@@ -23,6 +32,7 @@ def get_sitemap(place: str) -> str:
             return tree
 
         with open(place) as file:
+            _check_sitemap_size(os.fstat(file.fileno()).st_size)
             return file.read()
 
     except FileNotFoundError as e:
@@ -57,6 +67,7 @@ def fetch_from_web(place: str) -> Union[None, str]:
         response = requests.get(place)
 
     response.raise_for_status()
+    _check_sitemap_size(len(response.content))
 
     if is_unsecured:
         stderr(

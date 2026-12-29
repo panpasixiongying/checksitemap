@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 
 from .utils import stderr, ERROR
-from .exception import UrlError
+from .exception import InvalidSitemapError, UrlError
 from .fetcher import validate_url
 
 XML_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 XML_ETREE_NAMESPACE = "{%s}" % XML_NAMESPACE
+MAX_SITEMAP_URLS = 50_000
 
 VALID_CHANGE_FREQS = [
     "always",
@@ -19,6 +20,11 @@ VALID_CHANGE_FREQS = [
 
 
 def check_sitemap(sitemap) -> (bool, int, int):
+    if len(sitemap) > MAX_SITEMAP_URLS:
+        raise InvalidSitemapError(
+            f"sitemap exceeds the maximum of {MAX_SITEMAP_URLS} URLs."
+        )
+
     sitemap_valid = True
     n_urls = 0
     n_passed = 0
